@@ -7,7 +7,7 @@ import ReadWrite.JsonHandler;
 import ReadWrite.Json.JSONArray;
 import ReadWrite.Json.JSONObject;
 
-import java.awt.*;
+import javax.swing.JComponent;
 import java.util.ArrayList;
 
 /**
@@ -17,6 +17,9 @@ import java.util.ArrayList;
  * */
 public class NozamaSystem
 {
+    /** The folder the store is saved in */
+    private static final String DATA = System.getProperty("nozama.data", "Nozama/testdata/");
+
     /**
      * Private constructor
      * @author Jordan Diaz
@@ -68,7 +71,7 @@ public class NozamaSystem
     {
         vendors.clear();
 
-        vendorData = jsonHandler.getJSONArrayFromJson("Nozama/testdata/profits.json");
+        vendorData = jsonHandler.getJSONArrayFromJson(DATA + "profits.json");
         vendorData.forEach(vendor -> parseProfitsObject((JSONObject) vendor));
     }
 
@@ -98,7 +101,7 @@ public class NozamaSystem
     {
         users.clear();
 
-        userData = jsonHandler.getJSONArrayFromJson("Nozama/testdata/users.json");
+        userData = jsonHandler.getJSONArrayFromJson(DATA + "users.json");
         userData.forEach( user -> parseUserDataObject((JSONObject) user));
     }
 
@@ -177,7 +180,7 @@ public class NozamaSystem
     {
         inventory.clear();
 
-        inventoryData = jsonHandler.getJSONArrayFromJson("Nozama/testdata/items.json");
+        inventoryData = jsonHandler.getJSONArrayFromJson(DATA + "items.json");
         inventoryData.forEach( item -> parseInventoryDataObject((JSONObject) item));
     }
 
@@ -190,15 +193,24 @@ public class NozamaSystem
      */
     public User logIn(String username, String password)
     {
-        loadUsersFromJson();
-        loadVendorsFromJson();
-        loadInventoryFromJson();
+        load();
         for (User user : users)
         {
             if (user.getUsername().equals(username) && user.getPassword().equals(password))
                 return user;
         }
         return null;
+    }
+
+    /** Reads the saved files once. After that, changes are made here and then saved. */
+    private void load()
+    {
+        if (loaded)
+            return;
+        loaded = true; // Set first, because reading the users looks up their seller accounts
+        loadVendorsFromJson();
+        loadInventoryFromJson();
+        loadUsersFromJson();
     }
 
     /**
@@ -212,7 +224,7 @@ public class NozamaSystem
         {
             output.add(user.toJSONObject());
         }
-        jsonHandler.writeToJson("Nozama/testdata/users.json", output);
+        jsonHandler.writeToJson(DATA + "users.json", output);
     }
 
     /**
@@ -225,7 +237,7 @@ public class NozamaSystem
         {
             output.add(vendor.toJSONObject());
         }
-        jsonHandler.writeToJson("Nozama/testdata/profits.json", output);
+        jsonHandler.writeToJson(DATA + "profits.json", output);
     }
 
     /**
@@ -238,7 +250,7 @@ public class NozamaSystem
         {
             output.add(item.toJSONObject());
         }
-        jsonHandler.writeToJson("Nozama/testdata/items.json", output);
+        jsonHandler.writeToJson(DATA + "items.json", output);
     }
 
     /**
@@ -246,7 +258,7 @@ public class NozamaSystem
      */
     public ArrayList<IItem> getInventory()
     {
-        loadInventoryFromJson();
+        load();
         return inventory;
     }
 
@@ -255,7 +267,7 @@ public class NozamaSystem
      */
     public ArrayList<SellerAccount> getVendors()
     {
-        loadVendorsFromJson();
+        load();
         return vendors;
     }
 
@@ -266,12 +278,11 @@ public class NozamaSystem
      */
     public SellerAccount getSeller(String username)
     {
-        loadVendorsFromJson();
+        load();
         for (SellerAccount vendor : vendors)
         {
-            if (vendor.getUserName().equals(username)){
+            if (vendor.getUserName().equals(username))
                 return vendor;
-            }
         }
         return null;
     }
@@ -288,11 +299,42 @@ public class NozamaSystem
      * @return String representation of the last ID in the inventory or null if inventory is empty
      */
     public String getLastID(){
-        if (!inventory.isEmpty())
+        int last = -1;
+        for (IItem item : getInventory())
         {
-            return inventory.get(inventory.size() - 1).getID();
+            last = Math.max(last, idNumber(item.isBundle() ? ((Bundle) item).getBundleID() : item.getID()));
+            if (item.isBundle())
+                for (Item part : ((Bundle) item).getItemList())
+                    last = Math.max(last, idNumber(part.getID()));
         }
-        return null;
+        return last < 0 ? null : String.format("%03d", last);
+    }
+
+    /** @return an ID that nothing else uses, such as "010" */
+    public String getNextID()
+    {
+        String last = getLastID();
+        return String.format("%03d", last == null ? 0 : Integer.parseInt(last) + 1);
+    }
+
+    private int idNumber(String id)
+    {
+        String digits = id.replaceAll("\\D", "");
+        return digits.isEmpty() ? -1 : Integer.parseInt(digits);
+    }
+
+    /** Takes a listing out of the store, and out of the cart if it's there. */
+    public void removeListing(IItem item)
+    {
+        cart.setQuantity(item, 0);
+        for (int i = 0; i < inventory.size(); i++)
+        {
+            if (inventory.get(i) == item)
+            {
+                inventory.remove(i);
+                return;
+            }
+        }
     }
 
     /**
@@ -300,73 +342,41 @@ public class NozamaSystem
      */
     public void checkout()
     {
-        int cartIndex = 0;
-        float totalInvoiceSum = 0;
-        float totalSellSum = 0;
-        for (IItem item : this.getCart().CartContainer)
+        float full = cart.getTotal();
+        float paid = full == 0 ? 1 : cart.getDiscountedTotal() / full; // The share left after coupons
+
+        for (int i = 0; i < cart.getCart().size(); i++)
         {
-            int invIndex = inventory.indexOf(item);
+            IItem item = cart.getCart().get(i);
+            int bought = cart.getQuantity(i);
 
-            SellerAccount seller = item.getVendor();
-
+            float cost = 0;
             if (item.isBundle())
             {
-                // Bundle
-                Bundle b = (Bundle) item;
-
-                float invoiceSum = 0;
-                float sellSum = 0;
-                for (Item bundledItem : b.getItemList())
-                {
-                    invoiceSum += Float.parseFloat(bundledItem.getInvoicePrice()) * bundledItem.getQuantity();
-                    sellSum += Float.parseFloat(bundledItem.getSellPrice()) * bundledItem.getQuantity();
-                    seller.calculateProfit();
-                }
-                totalInvoiceSum += invoiceSum * getCart().getQuantity(cartIndex);
-                totalSellSum += sellSum * getCart().getQuantity(cartIndex);
-
-                if (b.getQuantity() > this.getCart().getQuantity(cartIndex))
-                {
-                    int difference = b.getQuantity() - this.getCart().getQuantity(cartIndex);
-                    b.setQuantity(String.valueOf(difference));
-                    inventory.set(invIndex, b);
-                }
-                else if (b.getQuantity() <= this.getCart().getQuantity(cartIndex))
-                {
-                    inventory.remove(invIndex);
-                }
-
+                for (Item part : ((Bundle) item).getItemList())
+                    cost += Float.parseFloat(part.getInvoicePrice()) * part.getQuantity();
             }
             else
+                cost = Float.parseFloat(((Item) item).getInvoicePrice());
+
+            // Each seller is paid for their own products
+            SellerAccount seller = item.getVendor();
+            if (seller != null)
             {
-                Item i = (Item) item;
-
-                //Add Costs and Revenues to Vendor
-                totalInvoiceSum += Float.parseFloat(i.getInvoicePrice()) * getCart().getQuantity(cartIndex);
-                totalSellSum += Float.parseFloat(i.getSellPrice()) * getCart().getQuantity(cartIndex);
-
-                //Remove Purchased from existing quantities
-                if (i.getQuantity() > this.getCart().getQuantity(cartIndex))
-                {
-                    int difference = i.getQuantity() - this.getCart().getQuantity(cartIndex);
-                    i.setQuantity(String.valueOf(difference));
-                    inventory.set(invIndex, i);
-                }
-                else if (i.getQuantity() <= this.getCart().getQuantity(cartIndex))
-                {
-                    inventory.remove(invIndex);
-                }
-
+                seller.addToCosts(cost * bought);
+                seller.addToRevenues(Float.parseFloat(item.getSellPrice()) * bought * paid);
+                seller.calculateProfit();
             }
-            seller.addToCosts(totalInvoiceSum);
-            seller.addToRevenues(totalSellSum);
-            seller.calculateProfit();
-            cartIndex += 1;
 
+            int left = item.getQuantity() - bought;
+            if (left <= 0)
+                inventory.removeIf(listing -> listing == item);
+            else if (item.isBundle())
+                ((Bundle) item).setQuantity(String.valueOf(left));
+            else
+                ((Item) item).setQuantity(String.valueOf(left));
         }
-
-        getCart().CartQuantities.clear();
-        getCart().CartContainer.clear();
+        cart.clear();
     }
 
     /**
@@ -386,12 +396,18 @@ public class NozamaSystem
         return currentUser;
     }
 
-    public void addObserver(IObserver observer)
+/** Shows a short message to the person using the store. */
+    public void say(String text)
+    {
+        view.say(text);
+    }
+
+        public void addObserver(IObserver observer)
     {
         observers.add(observer);
     }
 
-    public void notifyObservers(Window screen)
+    public void notifyObservers(JComponent screen)
     {
         for (IObserver observer : observers)
         {
@@ -410,6 +426,8 @@ public class NozamaSystem
     private ArrayList<IItem> inventory = new ArrayList<>();
     private ArrayList<SellerAccount> vendors = new ArrayList<>();
     private View view = new View();
+
+    private boolean loaded = false;
     private User currentUser = null;
     private Cart cart = new Cart();
 

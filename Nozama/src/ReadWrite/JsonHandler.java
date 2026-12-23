@@ -1,11 +1,9 @@
 package ReadWrite;
 
-import java.io.FileNotFoundException;
-import java.io.FileReader;
-import java.io.FileWriter;
-import java.io.IOException;
 
 
+import java.io.*;
+import java.nio.charset.StandardCharsets;
 import ReadWrite.Json.JSONArray;
 import ReadWrite.Json.parser.JSONParser;
 import ReadWrite.Json.parser.ParseException;
@@ -21,7 +19,7 @@ public class JsonHandler
      * */
     public JSONArray getJSONArrayFromJson(String filename)
     {
-        try (FileReader reader = new FileReader(filename))
+        try (Reader reader = new InputStreamReader(new FileInputStream(filename), StandardCharsets.UTF_8))
         {
             Object obj = jsonParser.parse(reader);
 
@@ -50,52 +48,9 @@ public class JsonHandler
      * */
     public void writeToJson(String filename, JSONArray data)
     {
-        try (FileWriter file = new FileWriter(filename))
+        try (Writer file = new OutputStreamWriter(new FileOutputStream(filename), StandardCharsets.UTF_8))
         {
-
-            String stringData = data.toJSONString();
-
-            String tabCount = "";
-            for (int i = 0; i < data.toJSONString().length(); i++)
-            {
-
-                if (stringData.charAt(i) == '[')
-                {
-                    tabCount += "\t";
-                    file.append(stringData.charAt(i) + "\n" + tabCount);
-
-
-                }
-                else if (stringData.charAt(i) == ']')
-                {
-                    file.append("\n" + stringData.charAt(i));
-                    tabCount = tabCount.substring(0, tabCount.length() - 1);
-
-                }
-                else if (stringData.charAt(i) == '{')
-                {
-                    tabCount += "\t";
-                    file.append(stringData.charAt(i) + "\n" + tabCount);
-
-
-                }
-                else if (stringData.charAt(i) == '}')
-                {
-                    file.append("\n" + tabCount + stringData.charAt(i));
-                    tabCount = tabCount.substring(0, tabCount.length() - 1);
-                }
-                else if (stringData.charAt(i) == ',')
-                {
-                    file.append(stringData.charAt(i) + "\n" + tabCount);
-                }
-                else
-                {
-                    file.append(stringData.charAt(i));
-
-                }
-            }
-
-            file.flush();
+            file.write(format(data.toJSONString()));
         }
         catch (IOException e)
         {
@@ -103,5 +58,35 @@ public class JsonHandler
         }
     }
 
-
+    /** Adds line breaks and tabs around the data, but never inside someone's text. */
+    static String format(String json)
+    {
+        StringBuilder out = new StringBuilder();
+        String tabs = "";
+        boolean inText = false;
+        for (int i = 0; i < json.length(); i++)
+        {
+            char c = json.charAt(i);
+            if (inText)
+            {
+                out.append(c);
+                if (c == '\\')
+                    out.append(json.charAt(++i));
+                else if (c == '"')
+                    inText = false;
+            }
+            else if (c == '[' || c == '{')
+                out.append(c).append('\n').append(tabs += "\t");
+            else if (c == ']' || c == '}')
+                out.append('\n').append(tabs = tabs.substring(1)).append(c);
+            else if (c == ',')
+                out.append(c).append('\n').append(tabs);
+            else
+            {
+                inText = c == '"';
+                out.append(c);
+            }
+        }
+        return out.toString();
+    }
 }

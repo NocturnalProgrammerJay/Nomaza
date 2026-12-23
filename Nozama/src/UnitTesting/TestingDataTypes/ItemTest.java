@@ -101,12 +101,12 @@ class ItemTest {
 	@Test
 	void getVendor() {
 		String ExpectedVendor = "SellerAccount{" +
-				"userName='" + "Seller1" + '\'' +
+				"userName='" + "seller1" + '\'' +
 				", profit=" + "264.0" +
 				", revenues=" + "475.0" +
 				", costs=" + "211.0" + '}';
 		NozamaSystem.getInstance().getSeller(vendor);
-		assertEquals(ExpectedVendor ,testItem.getVendor());
+		assertEquals(ExpectedVendor, testItem.getVendor().toString());
 	}
 
 	@Test

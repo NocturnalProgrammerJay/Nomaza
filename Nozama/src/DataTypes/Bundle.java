@@ -195,6 +195,17 @@ public class Bundle implements IItem{
      * changes the value of quantity
      * @param value String representation of value
      */
+    /** @return the bundle's own ID. getID() gives the ID of its last item. */
+    public String getBundleID()
+    {
+        return bundleID;
+    }
+
+    public void setName(String value)
+    {
+        this.bundleName = value;
+    }
+
     public void setQuantity(String value)
     {
         this.quantity = value;

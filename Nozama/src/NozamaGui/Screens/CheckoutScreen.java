@@ -1,68 +1,62 @@
 package NozamaGui.Screens;
 
-import Model.Cart;
-import Model.NozamaSystem;
+import DataTypes.*;
+import Model.*;
+import NozamaGui.Picture;
+import NozamaGui.Ui;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
-/**
- * Represents Screen that uses a form to be generated in JSwing. Extends JDialog
- */
-public class CheckoutScreen extends JDialog {
-    private JPanel panel1;
-    private JTextField textField1;
-    private JTextField textField2;
-    private JTextField textField3;
-    private JTextField textField4;
-    private JTextField textField5;
-    private JTextField textField6;
-    private JTextField textField7;
-    private JTextField textField8;
-    private JTextField textField9;
-    private JLabel totalPriceLabel;
-    private JButton submitButton;
-    private JButton cancelButton;
+/** One last look at the order, then a thank you. */
+public class CheckoutScreen extends Ui.Screen
+{
+    private final NozamaSystem store = NozamaSystem.getInstance();
+    private final Ui.Card card = new Ui.Card(new BorderLayout(0, 18), 34);
 
-    public CheckoutScreen(Cart cart)
+    public CheckoutScreen()
     {
-        setTitle("Checkout");
-        setContentPane(panel1);
-        setMinimumSize(new Dimension(500, 429));
-        setSize(1200, 700);
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Cart cart = store.getCart();
+        JPanel list = Ui.column();
+        for (IItem item : cart.getCart())
+            list.add(CartScreen.line(new Picture(item, 56), item.getName(), Ui.label(cart.quantityOf(item) + " × " + Ui.money(Float.parseFloat(item.getSellPrice())), Ui.REGULAR, 16, Ui.SOFT),
+                    Ui.label(Ui.money(Float.parseFloat(item.getSellPrice()) * cart.quantityOf(item)), Ui.BOLD, 18, Ui.INK)));
 
-        NozamaSystem instance = NozamaSystem.getInstance();
+        JPanel bottom = Ui.column();
+        float saved = cart.getTotal() - cart.getDiscountedTotal();
+        if (saved > .004)
+            bottom.add(CartScreen.sum("Coupons", "-" + Ui.money(saved), 17));
+        bottom.add(CartScreen.sum("Total", Ui.money(cart.getDiscountedTotal()), 28));
+        bottom.add(Ui.gap(16));
+        bottom.add(Ui.snug(Ui.row(new Ui.Button("Place order", Ui.Look.MAIN, this::placeOrder), new Ui.Button("Back to cart", Ui.Look.LIGHT, CartScreen::new))));
 
-        totalPriceLabel.setText("Total: $" + String.format("%.02f", instance.getCart().getTotalWithCoupons()));
+        card.add(Ui.label("Check your order", Ui.BOLD, 30, Ui.INK), BorderLayout.NORTH);
+        card.add(Ui.scroll(list, new Color(0xcf9a63)));
+        card.add(bottom, BorderLayout.SOUTH);
+        setBorder(BorderFactory.createEmptyBorder(10, 200, 32, 200));
+        add(card);
+        store.notifyObservers(this);
+    }
 
-        cancelButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                CartScreen screen = new CartScreen(NozamaSystem.getInstance().getCart());
-                CheckoutScreen.this.dispose();
-            }
-        });
-        submitButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
+    private void placeOrder()
+    {
+        String paid = Ui.money(store.getCart().getDiscountedTotal());
+        store.checkout();
+        store.updateInventoryJson();
+        store.updateProfitsJSON();
 
-                NozamaSystem.getInstance().checkout();
-
-                instance.updateInventoryJson();
-                instance.updateProfitsJSON();
-                JOptionPane.showMessageDialog(CheckoutScreen.this,
-                        "Thank You for Shopping at NOZAMA!",
-                        "Transaction Complete", JOptionPane.INFORMATION_MESSAGE);
-
-                dispose();
-                LoginScreen screen = new LoginScreen(null);
-            }
-        });
-
-        instance.notifyObservers(CheckoutScreen.this);
-
+        JPanel thanks = Ui.column();
+        thanks.add(Box.createVerticalGlue());
+        thanks.add(Ui.label("Thank you for", Ui.WIDE, 44, Ui.INK));
+        thanks.add(Ui.label("shopping at Nozama!", Ui.WIDE, 44, Ui.INK));
+        thanks.add(Ui.gap(12));
+        thanks.add(Ui.label("You paid " + paid + ".", Ui.REGULAR, 20, Ui.INK));
+        thanks.add(Ui.gap(24));
+        thanks.add(Ui.snug(Ui.row(new Ui.Button("Keep shopping", Ui.Look.MAIN, CustomerDashboard::new))));
+        thanks.add(Box.createVerticalGlue());
+        card.removeAll();
+        card.add(thanks);
+        card.revalidate();
+        store.notifyObservers(this);
     }
 }
