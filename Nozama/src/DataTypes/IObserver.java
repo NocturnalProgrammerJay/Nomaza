@@ -1,8 +1,8 @@
 package DataTypes;
 
-import java.awt.*;
+import javax.swing.JComponent;
 
 public interface IObserver
 {
-    void update(Window screen);
+    void update(JComponent screen);
 }

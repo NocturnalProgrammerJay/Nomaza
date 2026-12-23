@@ -1,0 +1,31 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>nozama</groupId>
+  <artifactId>nozama</artifactId>
+  <version>2.0</version>
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter</artifactId><version>5.11.4</version><scope>test</scope></dependency>
+  </dependencies>
+  <build>
+    <finalName>nozama</finalName>
+    <sourceDirectory>src</sourceDirectory>
+    <testSourceDirectory>src/UnitTesting</testSourceDirectory>
+    <resources>
+      <resource><directory>src</directory><includes><include>fonts/*</include></includes></resource>
+      <resource><directory>.</directory><includes><include>testdata/users.json</include><include>testdata/items.json</include><include>testdata/profits.json</include></includes></resource>
+    </resources>
+    <plugins>
+      <plugin><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>
+        <configuration><compilerArgs><arg>-XDstringConcat=inline</arg></compilerArgs></configuration> <!-- Starts faster in a web page -->
+        <executions><execution><id>default-compile</id><configuration><excludes><exclude>UnitTesting/**</exclude></excludes></configuration></execution></executions></plugin>
+      <plugin><artifactId>maven-surefire-plugin</artifactId><version>3.2.5</version>
+        <configuration><reuseForks>false</reuseForks><workingDirectory>${project.basedir}/..</workingDirectory></configuration></plugin>
+      <plugin><artifactId>maven-jar-plugin</artifactId><version>3.4.1</version>
+        <configuration><archive><manifest><mainClass>NozamaGui.Start</mainClass></manifest></archive></configuration></plugin>
+    </plugins>
+  </build>
+</project>

@@ -32,7 +32,6 @@ public class SellerAccount implements IAccount{
     @Override
     public void OnLogIn()
     {
-        System.out.println("A seller has logged in");
         SellerDashboard sellerDashboard = new SellerDashboard(this);
     }
 

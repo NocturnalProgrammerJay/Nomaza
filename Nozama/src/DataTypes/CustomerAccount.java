@@ -28,7 +28,6 @@ public class CustomerAccount implements IAccount
     @Override
     public void OnLogIn()
     {
-        System.out.println("A customer has logged in");
         CustomerDashboard customerDashboard = new CustomerDashboard();
     }
 }

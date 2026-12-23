@@ -3,16 +3,31 @@
 
 My responsibilities included implementing design patterns, creating concrete classes/interfaces, creating UML diagrams, JavaDocs, and JUnit testing.
 
-### Instructions:
+### Run it
 
-1. Download this repo.
-2. Use a Java IDE.
-3. Open 'Object-Oriented-Design-Programming-Group-Project.iml'.
-4. Locate 'out' folder and right-click it, then select 'copy Path/Reference', and click 'copy absolute path'.
-5. Press 'shift+crtl+alt+s' and add any version of SDK.
-6. Then paste the absolute path and hit apply. If anything is red, hover over it and add the suggested library or package.
-7. Go to 'Nozama/src/NozamaGui/Gui/Screens/LoginScreen/LoginScreen'.
-8. Run the application.
+You need Java 17 or newer and Maven.
+
+```
+cd Nozama
+mvn package
+java -jar target/nozama.jar
+```
+
+Choose **Shop as the buyer** or **Run the store** on the first screen. In an IDE, run `NozamaGui.Start` from the project folder.
+
+### Put it on a web page
+
+Copy `Nozama/target/nozama.jar` next to `Nozama/web/index.html` and `Nozama/web/start.js`, then serve that folder. It runs with CheerpJ, which is free for personal use.
+
+### 2026 redesign
+
+Every screen was redrawn, and these bugs were fixed:
+
+- An order with two sellers paid only the last one. Now each seller is paid for their own products.
+- Coupons lowered the buyer's price but not the seller's sales.
+- Saving added line breaks after commas inside names and descriptions.
+- Typing something that isn't a price was saved, and broke the store the next time it opened. Now it's checked first.
+- New bundles all shared one ID.
 
 Note: This project was completed as a team following Scrum methodologies.
 

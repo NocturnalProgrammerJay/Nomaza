@@ -1,292 +1,103 @@
 package NozamaGui.Screens;
 
 import DataTypes.*;
-import Model.Cart;
-import Model.NozamaSystem;
+import Model.*;
+import NozamaGui.Picture;
+import NozamaGui.Ui;
 
 import javax.swing.*;
-import javax.swing.event.ChangeEvent;
-import javax.swing.event.ChangeListener;
-import javax.swing.event.TreeSelectionEvent;
-import javax.swing.event.TreeSelectionListener;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 
-/**
- * Represents Screen that uses a form to be generated in JSwing. Extends JFrame
- */
-public class CartScreen extends JFrame
+/** What the shopper has chosen, with coupons and the total. */
+public class CartScreen extends Ui.Screen
 {
+    private final NozamaSystem store = NozamaSystem.getInstance();
+    private final Cart cart = store.getCart();
+    private final Ui.Card lines = new Ui.Card(new BorderLayout(0, 16), 28);
+    private final JPanel sums = Ui.column();
 
-    private JPanel cartPanel;
-    private JTree cartTree;
-    private JTextArea textArea1;
-    private JButton checkOutButton;
-    private JLabel priceLabel;
-    private JButton returnButton;
-    private JCheckBox apply5CouponCheckBox;
-    private JCheckBox apply10CouponCheckBox;
-    private JButton deleteButton;
-    private JSpinner spinner1;
-
-
-    public CartScreen(Cart cart)
+    public CartScreen()
     {
-        setTitle("Cart");
-        setContentPane(cartPanel);
-        setMinimumSize(new Dimension(500, 429));
-        setSize(1200, 700);
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-
-        DefaultTreeModel treeContents = setupTreeContents(cart);
-
-        cartTree.setModel(treeContents);
-
-        priceLabel.setText("Total: $" + String.format("%.02f", NozamaSystem.getInstance().getCart().getTotal()));
-
-        cartTree.addTreeSelectionListener(new TreeSelectionListener() {
-            @Override
-            public void valueChanged(TreeSelectionEvent e)
-            {
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) cartTree.getLastSelectedPathComponent();
-
-                if (selectedNode.equals(cartTree.getModel().getRoot()))
-                    return;
-
-                if (selectedNode.getParent().equals(cartTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) cartTree.getSelectionPath().getLastPathComponent();
-                    textArea1.setText(String.valueOf(cart.getCart().get(selectedNode.getParent().getIndex(node))));
-                }
-
-            }
-        });
-
-
-        checkOutButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                CheckoutScreen screen = new CheckoutScreen(NozamaSystem.getInstance().getCart());
-                CartScreen.this.dispose();
-            }
-        });
-
-        returnButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e)
-            {
-                CustomerDashboard screen = new CustomerDashboard();
-                CartScreen.this.dispose();
-            }
-        });
-
-        deleteButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e)
-            {
-
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) cartTree.getLastSelectedPathComponent();
-
-                if (selectedNode == null)
-                    return;
-
-                if (selectedNode.equals(cartTree.getModel().getRoot()))
-                    return;
-
-                if (selectedNode.getParent().equals(cartTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) cartTree.getSelectionPath().getLastPathComponent();
-                    int index = selectedNode.getParent().getIndex(node);
-
-                    NozamaSystem.getInstance().getCart().removeItem(cart.getCart().get(index),(int) spinner1.getValue());
-
-                    CartScreen screen = new CartScreen(NozamaSystem.getInstance().getCart());
-                    CartScreen.this.dispose();
-
-                }
-
-            }
-        });
-
-
-        spinner1.addChangeListener(new ChangeListener() {
-            @Override
-            public void stateChanged(ChangeEvent e)
-            {
-
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) cartTree.getLastSelectedPathComponent();
-
-                if (selectedNode == null)
-                {
-                    spinner1.setValue(1);
-                    return;
-                }
-
-                if (selectedNode.equals(cartTree.getModel().getRoot()))
-                {
-                    spinner1.setValue(1);
-                    return;
-                }
-
-                if (selectedNode.getParent().equals(cartTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) cartTree.getSelectionPath().getLastPathComponent();
-                    int index = selectedNode.getParent().getIndex(node);
-
-                    int quantity = cart.getQuantity(index);
-
-                    if ((int) spinner1.getValue() > quantity)
-                    {
-                        spinner1.setValue(quantity);
-                    }
-                    else if ((int) spinner1.getValue() < 1)
-                    {
-                        spinner1.setValue(1);
-                    }
-                }
-
-
-            }
-        });
-
-        apply5CouponCheckBox.addChangeListener(new ChangeListener() {
-            @Override
-            public void stateChanged(ChangeEvent e)
-            {
-                ICoupon coupon;
-                NozamaSystem instance = NozamaSystem.getInstance();
-                if (apply5CouponCheckBox.isSelected())
-                {
-                    coupon = new ApplyFiveOff(instance.getCart());
-
-                    if (apply10CouponCheckBox.isSelected())
-                    {
-                        coupon = new ApplyFiveOff(new ApplyTenOff(instance.getCart()));
-                    }
-                    priceLabel.setText("Total: $" + String.format("%.02f", coupon.getTotal()));
-                    instance.getCart().setTotalWithCoupons(coupon.getTotal());
-
-                }
-                else
-                {
-                    if (apply10CouponCheckBox.isSelected())
-                    {
-                        coupon = new ApplyTenOff(instance.getCart());
-                        priceLabel.setText("Total: $" + String.format("%.02f", coupon.getTotal()));
-                        instance.getCart().setTotalWithCoupons(coupon.getTotal());
-                    }
-                    else
-                    {
-                        priceLabel.setText("Total: $" + String.format("%.02f", instance.getCart().getTotal()));
-                        instance.getCart().setTotalWithCoupons(instance.getCart().getTotal());
-
-                    }
-
-                }
-
-
-            }
-        });
-
-        apply10CouponCheckBox.addChangeListener(new ChangeListener() {
-            @Override
-            public void stateChanged(ChangeEvent e)
-            {
-
-                ICoupon coupon;
-                NozamaSystem instance = NozamaSystem.getInstance();
-                if (apply10CouponCheckBox.isSelected())
-                {
-                    coupon = new ApplyTenOff(instance.getCart());
-
-                    if (apply5CouponCheckBox.isSelected())
-                    {
-                        coupon = new ApplyTenOff(new ApplyFiveOff(instance.getCart()));
-                    }
-                    priceLabel.setText("Total: $" + String.format("%.02f", coupon.getTotal()));
-                    instance.getCart().setTotalWithCoupons(coupon.getTotal());
-
-                }
-                else
-                {
-                    if (apply5CouponCheckBox.isSelected())
-                    {
-                        coupon = new ApplyFiveOff(instance.getCart());
-                        priceLabel.setText("Total: $" + String.format("%.02f", coupon.getTotal()));
-                        instance.getCart().setTotalWithCoupons(coupon.getTotal());
-                    }
-                    else
-                    {
-                        priceLabel.setText("Total: $" + String.format("%.02f", instance.getCart().getTotal()));
-                        instance.getCart().setTotalWithCoupons(instance.getCart().getTotal());
-                    }
-
-                }
-
-            }
-        });
-
-        NozamaSystem.getInstance().notifyObservers(CartScreen.this);
-
+        Ui.Card side = new Ui.Card(null, 28);
+        side.setLayout(new BoxLayout(side, BoxLayout.Y_AXIS));
+        side.setPreferredSize(new Dimension(350, 0));
+        side.add(Ui.label("Coupons", Ui.BOLD, 20, Ui.INK));
+        side.add(Ui.gap(10));
+        side.add(Ui.snug(Ui.row(new Ui.Ticket("5% off", cart.fiveOff, on -> { cart.fiveOff = on; drawSums(); }),
+                new Ui.Ticket("10% off", cart.tenOff, on -> { cart.tenOff = on; drawSums(); }))));
+        side.add(Ui.gap(26));
+        side.add(sums);
+        side.add(Box.createVerticalGlue());
+        add(lines);
+        add(side, BorderLayout.EAST);
+        draw();
+        store.notifyObservers(this);
     }
 
-    public DefaultTreeModel setupTreeContents(Cart cart)
+    private void draw()
     {
-        DefaultMutableTreeNode rootNode = new DefaultMutableTreeNode("Cart");
-
-        int count = 0;
-
+        JPanel list = Ui.column();
         for (IItem item : cart.getCart())
         {
-            if (item.isBundle())
-            {
-                Bundle bundle = (Bundle) item;
-                DefaultMutableTreeNode temp = new DefaultMutableTreeNode(bundle.getName() + " (" + cart.getQuantity(count) + ")");
-                rootNode.add(temp);
-
-                for (Item bundleItem : bundle.getItemList())
-                {
-                    DefaultMutableTreeNode node = new DefaultMutableTreeNode(bundleItem.getName());
-                    temp.add(node);
-                }
-
-            }
-            else
-            {
-                Item i = (Item) item;
-                DefaultMutableTreeNode temp = new DefaultMutableTreeNode(i.getName() + " (" + cart.getQuantity(count) + ")");
-                rootNode.add(temp);
-            }
-
-            count += 1;
-
+            JLabel price = Ui.label(Ui.money(Float.parseFloat(item.getSellPrice()) * cart.quantityOf(item)), Ui.REGULAR, 16, Ui.SOFT);
+            Ui.Stepper count = new Ui.Stepper(item.getName(), cart.quantityOf(item), 0, item.getQuantity(), n -> {
+                cart.setQuantity(item, n);
+                price.setText(Ui.money(Float.parseFloat(item.getSellPrice()) * n));
+                if (n == 0)
+                    draw();
+                else
+                    drawSums();
+            });
+            list.add(line(new Picture(item, 68), item.getName(), price, count));
         }
-
-//        DefaultMutableTreeNode A = new DefaultMutableTreeNode("A");
-//        DefaultMutableTreeNode B = new DefaultMutableTreeNode("B");
-//
-//        DefaultMutableTreeNode A1 = new DefaultMutableTreeNode("A1");
-//        DefaultMutableTreeNode A2 = new DefaultMutableTreeNode("A2");
-//
-//        DefaultMutableTreeNode B1 = new DefaultMutableTreeNode("B1");
-//        DefaultMutableTreeNode B2 = new DefaultMutableTreeNode("B2");
-//        DefaultMutableTreeNode B3 = new DefaultMutableTreeNode("B3");
-//
-//        rootNode.add(A);
-//        rootNode.add(B);
-//
-//        A.add(A1);
-//        A.add(A2);
-//
-//        B.add(B1);
-//        B.add(B2);
-//        B.add(B3);
-
-        return new DefaultTreeModel(rootNode);
+        lines.removeAll();
+        lines.add(Ui.label(cart.getCart().isEmpty() ? "Your cart is empty" : "Your cart", Ui.BOLD, 30, Ui.INK), BorderLayout.NORTH);
+        lines.add(Ui.scroll(list, new Color(0xcf9a63)));
+        lines.revalidate();
+        lines.repaint();
+        drawSums();
     }
 
+    static JPanel line(JComponent picture, String name, JComponent below, JComponent end)
+    {
+        JPanel words = Ui.column();
+        words.add(Box.createVerticalGlue());
+        words.add(Ui.label(name, Ui.BOLD, 18, Ui.INK));
+        words.add(below);
+        words.add(Box.createVerticalGlue());
+        JPanel right = Ui.clear(new GridBagLayout());
+        right.add(end);
+        JPanel row = Ui.clear(new BorderLayout(16, 0));
+        row.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1, 0, 0, 0, Ui.LINE), BorderFactory.createEmptyBorder(12, 0, 12, 4)));
+        row.add(picture, BorderLayout.WEST);
+        row.add(words);
+        row.add(right, BorderLayout.EAST);
+        return Ui.snug(row);
+    }
 
+    static JPanel sum(String name, String amount, float size)
+    {
+        JPanel row = Ui.clear(new BorderLayout());
+        row.add(Ui.label(name, size > 20 ? Ui.BOLD : Ui.REGULAR, size, Ui.INK), BorderLayout.WEST);
+        row.add(Ui.label(amount, size > 20 ? Ui.BOLD : Ui.REGULAR, size, Ui.INK), BorderLayout.EAST);
+        return Ui.snug(row);
+    }
+
+    private void drawSums()
+    {
+        float full = cart.getTotal(), total = cart.getDiscountedTotal();
+        sums.removeAll();
+        if (full - total > .004)
+            sums.add(sum("You save", Ui.money(full - total), 17));
+        sums.add(sum("Total", Ui.money(total), 28));
+        sums.add(Ui.gap(20));
+        if (!cart.getCart().isEmpty())
+        {
+            sums.add(Ui.snug(new Ui.Button("Check out", Ui.Look.MAIN, CheckoutScreen::new)));
+            sums.add(Ui.gap(10));
+        }
+        sums.add(Ui.snug(new Ui.Button("Keep shopping", Ui.Look.LIGHT, CustomerDashboard::new)));
+        sums.revalidate();
+        sums.repaint();
+    }
 }

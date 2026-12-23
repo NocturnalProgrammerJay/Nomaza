@@ -1,66 +1,154 @@
 [
 	{
-		"000":{
-			"name":"T-Shirt",
-			"invoice_price":"10.00",
-			"sell_price":"15.00",
-			"description":"It's a T-shirt bro... calm down",
-			"quantity":"7",
-			"vendor":"seller1"
-			}
-		},
-	{
-		"b000":{
-			"bundleName":"Bundle Name",
-			"vendor":"seller1",
-			"quantity":"2",
-			"items":[
-				{
-					"007":{
-						"name":"item1",
-						"invoice_price":"5",
-						"sell_price":"10",
-						"description":"",
-						"quantity":"1"
-						}
-					},
-				{
-					"007":{
-						"name":"item2",
-						"invoice_price":"5",
-						"sell_price":"10",
-						"description":"",
-						"quantity":"1"
-						}
-					},
-				{
-					"007":{
-						"name":"item3",
-						"invoice_price":"5",
-						"sell_price":"10",
-						"description":"",
-						"quantity":"1"
-						}
-					}
-]
-			}
-		},
-	{
-		"b000":{
-			"bundleName":"Bundle Name",
-			"vendor":"seller1",
-			"quantity":"3",
-			"items":[
-				{
-					"008":{
-						"name":"new Item",
-						"invoice_price":"10.00",
-						"sell_price":"55.00",
-						"description":"A cool description",
-						"quantity":"3"
-						}
-					}
-]
-			}
+		"000": {
+			"name": "T-Shirt",
+			"invoice_price": "10.00",
+			"sell_price": "15.00",
+			"description": "It's a T-shirt bro... calm down",
+			"quantity": "7",
+			"vendor": "seller1"
 		}
+	},
+	{
+		"001": {
+			"name": "Headphones",
+			"invoice_price": "48.00",
+			"sell_price": "79.00",
+			"description": "Soft ear pads and all-day battery.",
+			"quantity": "6",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"002": {
+			"name": "Coffee Mug",
+			"invoice_price": "5.00",
+			"sell_price": "12.00",
+			"description": "Holds one large coffee, or two sensible ones.",
+			"quantity": "14",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"003": {
+			"name": "Backpack",
+			"invoice_price": "31.00",
+			"sell_price": "54.00",
+			"description": "Fits a laptop, a jacket and lunch.",
+			"quantity": "5",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"004": {
+			"name": "Desk Lamp",
+			"invoice_price": "19.00",
+			"sell_price": "34.00",
+			"description": "Bends to wherever you're working.",
+			"quantity": "8",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"005": {
+			"name": "House Plant",
+			"invoice_price": "9.00",
+			"sell_price": "22.00",
+			"description": "Hard to kill. Water it on Sundays.",
+			"quantity": "3",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"006": {
+			"name": "Notebook",
+			"invoice_price": "3.50",
+			"sell_price": "9.00",
+			"description": "120 dotted pages and a ribbon.",
+			"quantity": "20",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"007": {
+			"name": "Camera",
+			"invoice_price": "104.00",
+			"sell_price": "149.00",
+			"description": "Small enough for a coat pocket.",
+			"quantity": "2",
+			"vendor": "seller1"
+		}
+	},
+	{
+		"b008": {
+			"bundleName": "Desk Set",
+			"vendor": "seller1",
+			"quantity": "4",
+			"items": [
+				{
+					"004": {
+						"name": "Desk Lamp",
+						"invoice_price": "19.00",
+						"sell_price": "34.00",
+						"description": "Bends to wherever you're working.",
+						"quantity": "1"
+					}
+				},
+				{
+					"006": {
+						"name": "Notebook",
+						"invoice_price": "3.50",
+						"sell_price": "9.00",
+						"description": "120 dotted pages and a ribbon.",
+						"quantity": "2"
+					}
+				},
+				{
+					"002": {
+						"name": "Coffee Mug",
+						"invoice_price": "5.00",
+						"sell_price": "12.00",
+						"description": "Holds one large coffee, or two sensible ones.",
+						"quantity": "1"
+					}
+				}
+			]
+		}
+	},
+	{
+		"b009": {
+			"bundleName": "Weekend Trip",
+			"vendor": "seller1",
+			"quantity": "2",
+			"items": [
+				{
+					"003": {
+						"name": "Backpack",
+						"invoice_price": "31.00",
+						"sell_price": "54.00",
+						"description": "Fits a laptop, a jacket and lunch.",
+						"quantity": "1"
+					}
+				},
+				{
+					"007": {
+						"name": "Camera",
+						"invoice_price": "104.00",
+						"sell_price": "149.00",
+						"description": "Small enough for a coat pocket.",
+						"quantity": "1"
+					}
+				},
+				{
+					"000": {
+						"name": "T-Shirt",
+						"invoice_price": "10.00",
+						"sell_price": "15.00",
+						"description": "It's a T-shirt bro... calm down",
+						"quantity": "2"
+					}
+				}
+			]
+		}
+	}
 ]

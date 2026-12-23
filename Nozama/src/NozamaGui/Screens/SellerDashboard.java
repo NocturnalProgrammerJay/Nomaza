@@ -1,228 +1,91 @@
 package NozamaGui.Screens;
 
-import DataTypes.Bundle;
-import DataTypes.IItem;
-import DataTypes.Item;
-import DataTypes.SellerAccount;
-import Model.NozamaSystem;
+import DataTypes.*;
+import Model.*;
+import NozamaGui.Picture;
+import NozamaGui.Ui;
 
 import javax.swing.*;
-import javax.swing.event.TreeSelectionEvent;
-import javax.swing.event.TreeSelectionListener;
-import javax.swing.tree.DefaultMutableTreeNode;
-import javax.swing.tree.DefaultTreeModel;
 import java.awt.*;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.ArrayList;
 
-/**
- * Represents Screen that uses a form to be generated in JSwing. Extends JDialog
- */
-public class SellerDashboard extends JDialog
+/** The seller's profit and everything they're selling. */
+public class SellerDashboard extends Ui.Screen
 {
-    private JPanel mainPanel;
-    private JTree itemTree;
-    private JButton addNewItemListingButton;
-    private JButton addNewBundleListingButton;
-    private JTextArea textArea1;
-    private JButton editButton;
-    private JButton deleteButton;
-    private JLabel statsLabel;
-    private JLabel testLabel;
+    private final NozamaSystem store = NozamaSystem.getInstance();
 
     public SellerDashboard(SellerAccount vendor)
     {
-        setTitle("Customer Dashboard");
-        setContentPane(mainPanel);
-        setMinimumSize(new Dimension(500, 429));
-        setSize(1200, 700);
-        setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        Ui.Card money = new Ui.Card(new GridLayout(1, 3, 20, 0), 26);
+        boolean loss = vendor.getProfit() < 0;
+        money.add(stat(loss ? "Loss" : "Profit", Math.abs(vendor.getProfit()), Ui.WIDE, 40, Ui.MAIN));
+        money.add(stat("Sales", vendor.getRevenues(), Ui.BOLD, 28, Ui.INK));
+        money.add(stat("Costs", vendor.getCosts(), Ui.BOLD, 28, Ui.INK));
 
-        NozamaSystem instance = NozamaSystem.getInstance();
+        JPanel list = Ui.column();
+        for (IItem item : store.getInventory())
+            if (item.getVendor() == vendor)
+                list.add(listing(item, vendor));
+        if (list.getComponentCount() == 0)
+            list.add(Ui.words("Nothing for sale yet. Add your first product.", 18, Ui.SOFT));
 
-        currentVendor = vendor;
+        JPanel bar = Ui.clear(new BorderLayout());
+        bar.add(Ui.label("Your listings", Ui.BOLD, 28, Ui.INK), BorderLayout.WEST);
+        bar.add(Ui.row(new Ui.Button("Add a product", Ui.Look.MAIN, () -> new AddItemScreen(vendor)), new Ui.Button("Add a bundle", Ui.Look.LIGHT, () -> new AddBundleScreen(vendor, null))), BorderLayout.EAST);
 
-        statsLabel.setText("Total Profit: $" +
-                String.format("%.2f", currentVendor.getProfit()) + "               " +
-                "Revenues: $" + String.format("%.2f", currentVendor.getRevenues()) + "               " +
-                "Costs: $" + String.format("%.2f", currentVendor.getCosts()) );
-
-        DefaultTreeModel treeContents = setupTreeContents();
-
-        itemTree.setModel(treeContents);
-
-        itemTree.addTreeSelectionListener(new TreeSelectionListener() {
-            @Override
-            public void valueChanged(TreeSelectionEvent e)
-            {
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) itemTree.getLastSelectedPathComponent();
-
-                if (selectedNode.equals(itemTree.getModel().getRoot()))
-                    return;
-
-                if (selectedNode.getParent().equals(itemTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) itemTree.getSelectionPath().getLastPathComponent();
-                    textArea1.setText(String.valueOf(listings.get(selectedNode.getParent().getIndex(node))));
-                }
-            }
-        });
-
-        editButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e)
-            {
-                //Must edit one item at a time
-
-                if (isEditing)
-                    return;
-
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) itemTree.getLastSelectedPathComponent();
-
-                if (selectedNode.equals(itemTree.getModel().getRoot()))
-                    return;
-
-                if (selectedNode.getParent().equals(itemTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) itemTree.getSelectionPath().getLastPathComponent();
-
-                    IItem item = listings.get(selectedNode.getParent().getIndex(node));
-
-                    if (!item.isBundle())
-                    {
-                        EditItemScreen screen = new EditItemScreen(SellerDashboard.this, (Item) item);
-                    }
-                }
-
-                if (selectedNode.isLeaf())
-                {
-                    DefaultMutableTreeNode bundleNode = (DefaultMutableTreeNode) selectedNode.getParent();
-
-                    Bundle bundle = (Bundle) listings.get(selectedNode.getParent().getParent().getIndex(bundleNode));
-
-                    Item subItem = bundle.getItemList().get(selectedNode.getParent().getIndex((DefaultMutableTreeNode) itemTree.getSelectionPath().getLastPathComponent()));
-
-                    EditItemScreen screen = new EditItemScreen(SellerDashboard.this, subItem);
-                }
-
-
-
-
-            }
-        });
-
-        deleteButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e)
-            {
-
-                if (isEditing)
-                    return;
-
-                DefaultMutableTreeNode selectedNode = (DefaultMutableTreeNode) itemTree.getLastSelectedPathComponent();
-
-                if (selectedNode.equals(itemTree.getModel().getRoot()))
-                    return;
-
-                if (selectedNode.getParent().equals(itemTree.getModel().getRoot()))
-                {
-                    DefaultMutableTreeNode node = (DefaultMutableTreeNode) itemTree.getSelectionPath().getLastPathComponent();
-
-                    IItem item = listings.get(selectedNode.getParent().getIndex(node));
-
-                    instance.getInventory().remove(selectedNode.getParent().getIndex(node));
-                    instance.updateInventoryJson();
-                    SellerDashboard screen = new SellerDashboard(vendor);
-                    dispose();
-
-                }
-
-                if (selectedNode.isLeaf())
-                {
-                    DefaultMutableTreeNode bundleNode = (DefaultMutableTreeNode) selectedNode.getParent();
-
-                    Bundle bundle = (Bundle) listings.get(selectedNode.getParent().getParent().getIndex(bundleNode));
-
-                    bundle.getItemList().remove(selectedNode.getParent().getIndex((DefaultMutableTreeNode) itemTree.getSelectionPath().getLastPathComponent()));
-
-                    instance.updateInventoryJson();
-                    SellerDashboard screen = new SellerDashboard(vendor);
-                    dispose();
-
-                }
-            }
-        });
-
-        addNewItemListingButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e)
-            {
-                if (isEditing)
-                    return;
-
-                AddItemScreen screen = new AddItemScreen(currentVendor,SellerDashboard.this, false,null);
-            }
-        });
-
-        addNewBundleListingButton.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (isEditing)
-                    return;
-
-                AddBundleScreen screen = new AddBundleScreen(currentVendor, SellerDashboard.this);
-            }
-        });
-
-        instance.notifyObservers(SellerDashboard.this);
+        Ui.Card card = new Ui.Card(new BorderLayout(0, 14), 28);
+        card.add(bar, BorderLayout.NORTH);
+        card.add(Ui.scroll(list, new Color(0xcf9a63)));
+        add(money, BorderLayout.NORTH);
+        add(card);
+        store.notifyObservers(this);
     }
 
+    private JPanel stat(String name, float amount, Font font, float size, Color color)
+    {
+        JPanel p = Ui.column();
+        p.add(Box.createVerticalGlue());
+        p.add(Ui.label(name, Ui.BOLD, 16, Ui.SOFT));
+        p.add(Ui.label(Ui.money(amount), font, size, color));
+        return p;
+    }
 
+    private JPanel listing(IItem item, SellerAccount vendor)
+    {
+        float cost = 0, price = Float.parseFloat(item.getSellPrice());
+        if (item.isBundle())
+            for (Item part : ((Bundle) item).getItemList())
+                cost += Float.parseFloat(part.getInvoicePrice()) * part.getQuantity();
+        else
+            cost = Float.parseFloat(((Item) item).getInvoicePrice());
 
-    public DefaultTreeModel setupTreeContents() {
-        DefaultMutableTreeNode rootNode = new DefaultMutableTreeNode("My Listed Items:");
-        NozamaSystem instance = NozamaSystem.getInstance();
-
-
-        for (IItem listing : instance.getInventory())
+        Ui.Button edit = new Ui.Button("Edit", Ui.Look.LIGHT, () -> {
+            if (item.isBundle())
+                new AddBundleScreen(vendor, (Bundle) item);
+            else
+                new EditItemScreen(vendor, (Item) item);
+        });
+        edit.getAccessibleContext().setAccessibleName("Edit " + item.getName());
+        Ui.Button[] delete = new Ui.Button[1];
+        delete[0] = new Ui.Button("Delete", Ui.Look.LIGHT, () -> {
+            if (!delete[0].getText().equals("Really delete?")) // Ask once before deleting
+            {
+                delete[0].setText("Really delete?");
+                return;
+            }
+            store.removeListing(item);
+            store.updateInventoryJson();
+            new SellerDashboard(vendor);
+            store.say("Deleted " + item.getName());
+        });
+        delete[0].addFocusListener(new java.awt.event.FocusAdapter()
         {
-            if (listing.getVendor().equals(currentVendor))
+            @Override
+            public void focusLost(java.awt.event.FocusEvent e)
             {
-                if (listing.isBundle())
-                {
-                    Bundle bundle = (Bundle) listing;
-                    DefaultMutableTreeNode temp = new DefaultMutableTreeNode(bundle.getName() + " (" + listing.getQuantity() + ")");
-                    rootNode.add(temp);
-
-                    for (Item bundleItem : bundle.getItemList())
-                    {
-                        DefaultMutableTreeNode node = new DefaultMutableTreeNode(bundleItem.getName());
-                        temp.add(node);
-                    }
-
-
-                }
-                else
-                {
-                    Item i = (Item) listing;
-                    DefaultMutableTreeNode temp = new DefaultMutableTreeNode(i.getName() + " (" + listing.getQuantity() + ")");
-                    rootNode.add(temp);
-                }
-                listings.add(listing);
+                delete[0].setText("Delete");
             }
-
-
-        }
-        return new DefaultTreeModel(rootNode);
-
+        });
+        String made = price < cost ? "loses " + Ui.money(cost - price) : "makes " + Ui.money(price - cost);
+        return CartScreen.line(new Picture(item, 60), item.getName(), Ui.label(item.getQuantity() + " in stock  ·  " + Ui.money(price) + ", " + made + " each", Ui.REGULAR, 16, Ui.SOFT), Ui.row(edit, delete[0]));
     }
-
-    public void setIsEditing(Boolean mode){
-        this.isEditing = mode;
-    }
-
-    private SellerAccount currentVendor;
-    private ArrayList<IItem> listings = new ArrayList<>();
-    private boolean isEditing = false;
 }

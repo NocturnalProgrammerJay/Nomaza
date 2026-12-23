@@ -132,6 +132,76 @@ public class Cart implements ICoupon
     return CartQuantities.get(index);
   }
 
+  /**
+   * Sets how many of a product are in the cart, never more than the seller has.
+   * @return how many are in the cart now
+   */
+  public int setQuantity(IItem item, int quantity)
+  {
+    int allowed = Math.max(0, Math.min(quantity, item.getQuantity()));
+    int index = indexOf(item);
+    if (index < 0 && allowed > 0)
+    {
+      CartContainer.add(item);
+      CartQuantities.add(allowed);
+    }
+    else if (index >= 0 && allowed == 0)
+    {
+      CartContainer.remove(index);
+      CartQuantities.remove(index);
+    }
+    else if (index >= 0)
+      CartQuantities.set(index, allowed);
+    return allowed;
+  }
+
+  /** @return how many of this product are in the cart */
+  public int quantityOf(IItem item)
+  {
+    int index = indexOf(item);
+    return index < 0 ? 0 : CartQuantities.get(index);
+  }
+
+  /** @return how many things are in the cart altogether */
+  public int count()
+  {
+    int sum = 0;
+    for (int quantity : CartQuantities)
+      sum += quantity;
+    return sum;
+  }
+
+  public void clear()
+  {
+    CartContainer.clear();
+    CartQuantities.clear();
+    fiveOff = tenOff = false;
+    total = totalWithCoupons = 0;
+  }
+
+  /** @return the price after the chosen coupons, to the nearest cent. Both can be used together. */
+  public float getDiscountedTotal()
+  {
+    ICoupon price = this;
+    if (fiveOff)
+      price = new ApplyFiveOff(price);
+    if (tenOff)
+      price = new ApplyTenOff(price);
+    return Math.round(price.getTotal() * 100) / 100f;
+  }
+
+  // Two listings can look the same, so this compares the products themselves
+  private int indexOf(IItem item)
+  {
+    for (int i = 0; i < CartContainer.size(); i++)
+      if (CartContainer.get(i) == item)
+        return i;
+    return -1;
+  }
+
+  /** The coupons the shopper has ticked */
+  public boolean fiveOff, tenOff;
+
   protected ArrayList<IItem> CartContainer;
   protected ArrayList<Integer> CartQuantities;
   private float total;
