@@ -1,0 +1,3 @@
+# Generated pages and builds, so GitHub shows this as the Java project it is
+Nozama/javadocs/** linguist-documentation
+out/** linguist-generated
